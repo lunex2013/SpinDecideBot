@@ -1,0 +1,8 @@
+node_modules/
+frontend/dist/
+backend/data/
+*.sqlite*
+.env
+tunnel.json
+backend/backend/
+*.tsbuildinfo

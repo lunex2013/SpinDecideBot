@@ -1,0 +1,26 @@
+{
+  "name": "spin-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SpinDecideBot — Telegram bot + Spin Bot Mini App (Spin & Eliminate, Truth or Dare)",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "backend",
+    "bot",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run dev:backend & npm run dev:frontend",
+    "dev:backend": "npm run dev -w backend",
+    "dev:frontend": "npm run dev -w frontend",
+    "build": "npm run build -w frontend",
+    "start": "npm run start -w backend",
+    "bot": "npm run start -w bot",
+    "test": "npm test -w shared && npm test -w backend && npm test -w frontend",
+    "typecheck": "npm run typecheck -w frontend"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

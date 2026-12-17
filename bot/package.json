@@ -1,0 +1,16 @@
+{
+  "name": "@spin-bot/bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/bot.js",
+  "exports": {
+    ".": "./src/bot.js"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=../.env src/standalone.js"
+  },
+  "dependencies": {
+    "telegraf": "^4.16.3"
+  }
+}

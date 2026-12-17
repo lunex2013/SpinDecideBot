@@ -1,0 +1,17 @@
+{
+  "name": "@spin-bot/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "engine.js",
+  "types": "engine.d.ts",
+  "exports": {
+    ".": {
+      "types": "./engine.d.ts",
+      "default": "./engine.js"
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
