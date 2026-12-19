@@ -83,6 +83,11 @@ function createRepo(db) {
     findPrompt: db.prepare('SELECT id FROM custom_prompts WHERE user_id = ? AND kind = ? AND lower(text) = lower(?)'),
     addPrompt: db.prepare('INSERT INTO custom_prompts (user_id, kind, text, created_at) VALUES (?, ?, ?, ?)'),
     delPrompt: db.prepare('DELETE FROM custom_prompts WHERE id = ? AND user_id = ?'),
+    countUsers: db.prepare('SELECT COUNT(*) AS n FROM users'),
+    countNewUsers: db.prepare('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?'),
+    countActiveUsers: db.prepare('SELECT COUNT(*) AS n FROM users WHERE updated_at >= ?'),
+    countGames: db.prepare('SELECT COUNT(*) AS n FROM history'),
+    countGamesSince: db.prepare('SELECT COUNT(*) AS n FROM history WHERE created_at >= ?'),
   };
 
   const ensureUser = (u) => {
@@ -90,9 +95,27 @@ function createRepo(db) {
     return st.getUser.get(u.id);
   };
 
+  const startedAt = now();
+
   return {
     raw: db,
     ensureUser,
+
+    /** Bot-wide numbers for the admin /stats command. */
+    globalStats() {
+      const DAY = 24 * 60 * 60 * 1000;
+      const t = now();
+      const since = { day: t - DAY, week: t - 7 * DAY, month: t - 30 * DAY };
+      const pick = (stmt, arg) => (arg === undefined ? stmt.get() : stmt.get(arg)).n;
+      return {
+        startedAt,
+        users: pick(st.countUsers),
+        newUsers: { day: pick(st.countNewUsers, since.day), week: pick(st.countNewUsers, since.week), month: pick(st.countNewUsers, since.month) },
+        activeUsers: { day: pick(st.countActiveUsers, since.day), week: pick(st.countActiveUsers, since.week), month: pick(st.countActiveUsers, since.month) },
+        games: pick(st.countGames),
+        gamesToday: pick(st.countGamesSince, since.day),
+      };
+    },
     getUser: (id) => st.getUser.get(id) ?? null,
 
     getLanguage(id) {

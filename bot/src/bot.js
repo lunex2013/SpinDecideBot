@@ -13,7 +13,7 @@ import { texts, LANGS, LANG_LABELS, detectLanguage } from '../locales/index.js';
  * @param {{getLanguage(id):string|null, setLanguage(user, lang):void, touchUser(user):void}} opts.store
  * @param {{domain:string, secret?:string}|null} [opts.webhook]
  */
-export function createBot({ token, webAppUrl, store, webhook = null, supportChatId = process.env.SUPPORT_CHAT_ID }) {
+export function createBot({ token, webAppUrl, store, webhook = null, supportChatId = process.env.SUPPORT_CHAT_ID, adminId = process.env.ADMIN_ID }) {
   const bot = new Telegraf(token);
 
   const langOf = (ctx) => {
@@ -95,6 +95,36 @@ export function createBot({ token, webAppUrl, store, webhook = null, supportChat
   bot.command('menu', (ctx) => ctx.replyWithHTML(t(ctx).menu, mainKeyboard(ctx)));
   bot.command('help', (ctx) => ctx.replyWithHTML(t(ctx).help, mainKeyboard(ctx)));
   bot.command('language', (ctx) => ctx.reply(texts.en.chooseLanguage, languageKeyboard()));
+
+  // Admin-only statistics. Other users get the usual "unknown command" reply.
+  bot.command('stats', async (ctx) => {
+    if (!adminId || String(ctx.from?.id) !== String(adminId).trim() || !store.getStats) {
+      return ctx.reply(t(ctx).unknown, mainKeyboard(ctx));
+    }
+    const s = store.getStats();
+    const since = new Date(s.startedAt).toISOString().replace('T', ' ').slice(0, 16);
+    return ctx.replyWithHTML(
+      [
+        '📊 <b>Статистика SpinDecideBot</b>',
+        '',
+        `👥 Всего пользователей: <b>${s.users}</b>`,
+        '',
+        '🆕 Новые пользователи:',
+        `  • за 24 часа: <b>${s.newUsers.day}</b>`,
+        `  • за 7 дней: <b>${s.newUsers.week}</b>`,
+        `  • за 30 дней: <b>${s.newUsers.month}</b>`,
+        '',
+        '🔥 Активные пользователи:',
+        `  • за 24 часа: <b>${s.activeUsers.day}</b>`,
+        `  • за 7 дней: <b>${s.activeUsers.week}</b>`,
+        `  • за 30 дней: <b>${s.activeUsers.month}</b>`,
+        '',
+        `🎮 Сыграно игр: <b>${s.games}</b> (за 24 часа: <b>${s.gamesToday}</b>)`,
+        '',
+        `<i>Данные с момента запуска сервера: ${since} UTC</i>`,
+      ].join('\n'),
+    );
+  });
 
   bot.action('help', async (ctx) => {
     await ctx.answerCbQuery();

@@ -18,7 +18,9 @@ if (config.runBot) {
       webAppUrl: config.webAppUrl,
       webAppShortName: config.webAppShortName,
       botUsername: config.botUsername,
+      adminId: config.adminId,
       store: {
+        getStats: () => repo.globalStats(),
         getLanguage: (id) => repo.getLanguage(id),
         setLanguage: (user, lang) => repo.setLanguage(user, lang),
         touchUser: (user) => repo.ensureUser(user),

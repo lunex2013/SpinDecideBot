@@ -20,4 +20,6 @@ export const config = {
   devAuth: bool(process.env.DEV_AUTH, false),
   corsOrigin: process.env.CORS_ORIGIN || '',
   serveFrontend: bool(process.env.SERVE_FRONTEND, true),
+  /** Telegram user id that may use the /stats command. */
+  adminId: (process.env.ADMIN_ID || '').trim(),
 };
