@@ -45,9 +45,14 @@ export function HistoryPage() {
                       <span className="muted small">{fmt.format(new Date(h.updatedAt))}</span>
                     </div>
                     {h.winner ? (
-                      <div className="history-winner">🏆 {t('history.winner', { name: h.winner })}</div>
+                      <div className="history-winner">
+                        🏆{' '}
+                        {h.game === 'mafia'
+                          ? t(h.winner === 'town' ? 'mafia.win.town' : 'mafia.win.mafia')
+                          : t('history.winner', { name: h.winner })}
+                      </div>
                     ) : (
-                      h.game === 'eliminate' && <div className="muted small">{t('history.inProgress')}</div>
+                      h.game !== 'tod' && <div className="muted small">{t('history.inProgress')}</div>
                     )}
                     <div className="muted small">{t('history.players', { list: h.players.join(', ') })}</div>
                     <div className="muted small">{t('history.roundsN', { n: h.rounds })}</div>

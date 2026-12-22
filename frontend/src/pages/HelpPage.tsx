@@ -4,8 +4,8 @@ import { TopBar } from '../components/ui';
 import type { TKey } from '../translations';
 import { openTelegramLink } from '../lib/telegram';
 
-const SECTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
-const ICONS = ['🎡', '🔥', '👥', '🌐', '⟳', '💡', '✉️'];
+const SECTIONS = [1, 2, 8, 3, 4, 5, 6, 7] as const;
+const ICONS = ['🎡', '🔥', '🕵️', '👥', '🌐', '⟳', '💡', '✉️'];
 
 export function HelpPage() {
   const { t, home, online } = useApp();
@@ -21,7 +21,7 @@ export function HelpPage() {
               <button className="acc-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : n)}>
                 <span className="acc-icon">{ICONS[i]}</span>
                 <span className="acc-title">
-                  {n}. {t(`help.s${n}.title` as TKey)}
+                  {i + 1}. {t(`help.s${n}.title` as TKey)}
                 </span>
                 <span className="acc-chevron">⌄</span>
               </button>

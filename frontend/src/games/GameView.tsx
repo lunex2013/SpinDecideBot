@@ -6,6 +6,7 @@ import { PlayerEditor } from '../components/PlayerEditor';
 import { gameMeta } from './registry';
 import { EliminateView } from './EliminateView';
 import { TruthOrDareView } from './TruthOrDareView';
+import { MafiaView } from './MafiaView';
 import type { RoomSnapshot } from './roomClient';
 import { sfx } from '../lib/sound';
 import { haptics, openTelegramLink } from '../lib/telegram';
@@ -56,6 +57,7 @@ export function GameView({ ctl }: { ctl: GameController }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.sessionId, state.rounds, state.phase]);
 
+  if (state.game === 'mafia') return <MafiaView ctl={ctl} />;
   if (state.phase === 'setup') return <SetupView ctl={ctl} />;
   if (state.game === 'eliminate') return <EliminateView ctl={ctl} />;
   return <TruthOrDareView ctl={ctl} />;

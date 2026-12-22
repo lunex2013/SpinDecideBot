@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { createGame, reduce, GAME_IDS, MAX_PLAYERS, normalizeName, MAX_NAME_LENGTH } from '@spin-bot/shared';
+import { createGame, reduce, viewFor, GAME_IDS, GAMES, MAX_PLAYERS, normalizeName, MAX_NAME_LENGTH } from '@spin-bot/shared';
 import { resolveUser } from '../lib/auth.js';
 
 /**
@@ -37,6 +37,8 @@ const MAX_ROOMS = 5000;
 const MAX_MEMBERS = 50;
 const ALLOWED_ACTIONS = new Set([
   'add', 'remove', 'rename', 'start', 'edit', 'spin', 'spinEnd', 'continue', 'choose', 'resolve', 'restart', 'toSetup',
+  // Mafia
+  'setOption', 'ready', 'nightAct', 'toDay', 'startVote', 'vote', 'nextNight', 'forceAdvance',
 ]);
 
 function newCode(rooms) {
@@ -64,7 +66,15 @@ export function createRoomServer({ config }) {
   };
 
   const broadcast = (room) => {
-    const msg = { t: 'state', code: room.code, state: room.state, members: membersOf(room), hostId: room.hostId };
+    const members = membersOf(room);
+    if (GAMES[room.state.game]?.hiddenInfo) {
+      // Mafia: every member gets their own view (own role, allies, own checks) — never the full state.
+      for (const [ws, user] of room.members) {
+        send(ws, { t: 'state', code: room.code, state: viewFor(room.state, user.id), members, hostId: room.hostId });
+      }
+      return;
+    }
+    const msg = { t: 'state', code: room.code, state: room.state, members, hostId: room.hostId };
     for (const ws of room.members.keys()) send(ws, msg);
   };
 
@@ -155,7 +165,10 @@ export function createRoomServer({ config }) {
       const code = newCode(rooms);
       const room = {
         code,
-        state: createGame(msg.game, names, serverRng),
+        state:
+          msg.game === 'mafia'
+            ? createGame('mafia', [], serverRng, { mode: 'online', hostUid: ws.user.id })
+            : createGame(msg.game, names, serverRng),
         hostId: ws.user.id,
         members: new Map(),
         touched: Date.now(),
@@ -187,8 +200,12 @@ export function createRoomServer({ config }) {
     if (msg.t === 'action') {
       const room = ws.roomCode && rooms.get(ws.roomCode);
       if (!room) return send(ws, { t: 'error', code: 'roomNotFound' });
-      const action = msg.action;
+      let action = msg.action;
       if (!action || !ALLOWED_ACTIONS.has(action.type)) return send(ws, { t: 'error', code: 'badAction' });
+      // Who acts is decided by the server, never by the client.
+      action = { ...action, by: ws.user.id };
+      if (room.state.game === 'mafia' && action.type === 'start') action.members = membersOf(room);
+      else delete action.members;
       const r = reduce(room.state, action, serverRng);
       if (r.error) {
         // a stale spinEnd simply means another member already finished the spin

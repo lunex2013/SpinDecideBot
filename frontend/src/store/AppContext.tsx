@@ -124,7 +124,7 @@ export function computeStats(history: HistoryEntry[]): Stats {
     s.games++;
     s.rounds += h.rounds;
     if (h.game === 'eliminate') s.eliminateGames++;
-    else {
+    else if (h.game === 'tod') {
       s.todGames++;
       for (const l of h.data?.log ?? []) {
         if (l.kind === 'truth') s.truths++;
@@ -173,6 +173,16 @@ const errorKeys: Record<string, TKey> = {
   limit: 'errors.limit',
   badAction: 'errors.badAction',
   badCodeLocal: 'errors.badCode',
+  notEnoughMafia: 'errors.notEnoughMafia',
+  tooManyMafia: 'errors.tooManyMafia',
+  hostOnly: 'errors.hostOnly',
+  badTarget: 'errors.badTarget',
+  selfHealTwice: 'errors.selfHealTwice',
+  needTarget: 'errors.needTarget',
+  roleOut: 'errors.roleOut',
+  notYourRole: 'errors.notYourRole',
+  spectator: 'errors.spectator',
+  notPlayer: 'errors.notPlayer',
 };
 
 // ---------- provider ----------
@@ -352,7 +362,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (state: GameState) => {
       if (state.rounds === 0) return;
       const now = Date.now();
-      const winner = state.winnerId ? state.players.find((p) => p.id === state.winnerId)?.name ?? null : null;
+      // Mafia stores the winning team ('town' | 'mafia'); other games store the winner's name.
+      const winner =
+        state.game === 'mafia'
+          ? state.winner ?? null
+          : state.winnerId
+            ? state.players.find((p) => p.id === state.winnerId)?.name ?? null
+            : null;
       const entry: HistoryEntry = {
         sessionId: state.sessionId,
         game: state.game,
@@ -360,7 +376,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         winner,
         rounds: state.rounds,
         data: { log: state.log.slice(-200) },
-        finished: state.game === 'eliminate' ? state.phase === 'winner' : true,
+        finished: state.game === 'eliminate' ? state.phase === 'winner' : state.game === 'mafia' ? state.phase === 'over' : true,
         createdAt: state.startedAt,
         updatedAt: now,
       };

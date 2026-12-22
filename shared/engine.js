@@ -9,6 +9,10 @@
  * Adding a new game: register it in GAMES below and handle its phases in reduce().
  */
 
+import { createMafia, reduceMafia, MAFIA_MIN_PLAYERS, MAFIA_MAX_PLAYERS } from './mafia.js';
+
+export * from './mafia.js';
+
 export const MAX_PLAYERS = 24;
 export const MAX_NAME_LENGTH = 24;
 export const MIN_PLAYERS = 2;
@@ -29,6 +33,15 @@ export const GAMES = {
     /** Truth or Dare: players can join/leave between rounds. */
     editablePhases: ['setup', 'ready'],
     eliminates: false,
+  },
+  mafia: {
+    id: 'mafia',
+    minPlayers: MAFIA_MIN_PLAYERS,
+    maxPlayers: MAFIA_MAX_PLAYERS,
+    /** Own reducer in mafia.js; players can be edited only before roles are dealt. */
+    editablePhases: ['setup'],
+    eliminates: true,
+    hiddenInfo: true,
   },
 };
 
@@ -81,9 +94,10 @@ function makeSessionId(rng) {
   return s;
 }
 
-/** Create a fresh game state. */
-export function createGame(game, names = [], rng = secureRandom) {
+/** Create a fresh game state. `opts` is used by Mafia: { mode: 'host' | 'online', hostUid }. */
+export function createGame(game, names = [], rng = secureRandom, opts = {}) {
   if (!GAMES[game]) throw new Error(`Unknown game: ${game}`);
+  if (game === 'mafia') return createMafia(names, rng, opts);
   let state = {
     v: 1,
     game,
@@ -180,6 +194,7 @@ function pickPrompt(state, kind, pool, rng) {
  */
 export function reduce(state, action, rng = secureRandom) {
   if (!action || typeof action.type !== 'string') return fail(state, 'badAction');
+  if (state.game === 'mafia') return reduceMafia(state, action, rng);
   const cfg = GAMES[state.game];
 
   switch (action.type) {

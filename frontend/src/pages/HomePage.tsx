@@ -35,7 +35,7 @@ export function HomePage() {
               <h2>{t(g.titleKey)}</h2>
               <p>{t(g.descKey)}</p>
               <div className="game-card-foot">
-                <span className="chip chip-dim">👥 {t('home.players')}</span>
+                <span className="chip chip-dim">👥 {t(g.playersKey)}</span>
                 <button className="btn btn-primary" onClick={() => go({ name: 'game', game: g.id })}>
                   ▶ {t('home.play')}
                 </button>

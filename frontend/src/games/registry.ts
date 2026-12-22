@@ -13,11 +13,14 @@ export interface GameMeta {
   titleKey: TKey;
   descKey: TKey;
   accent: string;
+  /** Players label on the home card. */
+  playersKey: TKey;
 }
 
 export const GAME_LIST: GameMeta[] = [
-  { id: 'eliminate', icon: '🎡', titleKey: 'game.eliminate.title', descKey: 'game.eliminate.desc', accent: 'violet' },
-  { id: 'tod', icon: '🔥', titleKey: 'game.tod.title', descKey: 'game.tod.desc', accent: 'pink' },
+  { id: 'eliminate', icon: '🎡', titleKey: 'game.eliminate.title', descKey: 'game.eliminate.desc', accent: 'violet', playersKey: 'home.players' },
+  { id: 'tod', icon: '🔥', titleKey: 'game.tod.title', descKey: 'game.tod.desc', accent: 'pink', playersKey: 'home.players' },
+  { id: 'mafia', icon: '🕵️', titleKey: 'game.mafia.title', descKey: 'game.mafia.desc', accent: 'violet', playersKey: 'home.playersMafia' },
 ];
 
 export const gameMeta = (id: GameId) => GAME_LIST.find((g) => g.id === id)!;

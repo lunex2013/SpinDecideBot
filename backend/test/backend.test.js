@@ -143,3 +143,31 @@ test('WebSocket rooms: unauthenticated rejected, state synced, server picks the 
   a.ws.close();
   b.ws.close();
 });
+
+test('Mafia room: each phone receives only its own role; actor is decided by the server', async () => {
+  const cs = [client(501, 'Host'), client(502, 'B'), client(503, 'C'), client(504, 'D')];
+  for (const c of cs) await c.hello();
+  cs[0].send({ t: 'create', game: 'mafia', players: [] });
+  const created = await cs[0].next((m) => m.t === 'state');
+  assert.equal(created.state.game, 'mafia');
+  for (const c of cs.slice(1)) {
+    c.send({ t: 'join', code: created.code });
+    await c.next((m) => m.t === 'state');
+  }
+  // a non-host cannot start, even if it pretends to be the host
+  cs[1].send({ t: 'action', action: { type: 'start', by: 501 } });
+  assert.equal((await cs[1].next((m) => m.t === 'error')).code, 'hostOnly');
+  cs[0].send({ t: 'action', action: { type: 'start', members: [{ id: 1, name: 'fake' }] } });
+  const views = await Promise.all(cs.map((c) => c.next((m) => m.t === 'state' && m.state.phase === 'reveal')));
+  for (const [i, v] of views.entries()) {
+    assert.equal(v.state.players.length, 4, 'server used the real room members');
+    const visible = v.state.players.filter((p) => p.role);
+    assert.equal(visible.length, 1, `phone ${i} sees exactly one role`);
+    assert.equal(visible[0].uid, 501 + i, 'and it is its own');
+    assert.equal(v.state.me.role, visible[0].role);
+    assert.ok(!JSON.stringify(v.state).includes('"role":"mafia"') || v.state.me.role === 'mafia', 'mafia role not leaked');
+  }
+  const roles = views.map((v) => v.state.me.role).sort();
+  assert.deepEqual(roles, ['civilian', 'civilian', 'civilian', 'mafia']);
+  for (const c of cs) c.ws.close();
+});
